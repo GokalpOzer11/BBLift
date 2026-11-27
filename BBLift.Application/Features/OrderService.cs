@@ -124,4 +124,43 @@ public class OrderService(
         await repository.DeleteAsync(order);
         return Result.Success();
     }
+    public async Task<Result<IEnumerable<AdminOrderResponse>>> GetAllAsync(CancellationToken ct = default)
+    {
+        var orders = await repository.GetListAsync(
+            orderBy: q => q.OrderByDescending(o => o.CreatedOn),
+            include: x => x.Include(o => o.Package).Include(o => o.Payment).Include(o => o.User),
+            ct: ct
+        );
+
+        return Result<IEnumerable<AdminOrderResponse>>.Success([.. orders.Select(ToAdminResponse)]);
+    }
+
+    public async Task<Result<AdminOrderResponse>> GetAdminByIdAsync(Guid id, CancellationToken ct = default)
+    {
+        var order = await repository.GetAsync(
+            predicate: x => x.Id == id,
+            include: x => x.Include(o => o.Package).Include(o => o.Payment).Include(o => o.User),
+            ct: ct
+        );
+
+        return order is null
+            ? Result<AdminOrderResponse>.Failure("Sipariş bulunamadı.")
+            : Result<AdminOrderResponse>.Success(ToAdminResponse(order));
+    }
+
+    private static AdminOrderResponse ToAdminResponse(Order o) => new(
+        o.Id,
+        o.AppUserId,
+        o.User is null ? "Silinmiş kullanıcı" : $"{o.User.FirstName} {o.User.LastName}",
+        o.User?.Email ?? "-",
+        o.MembershipPackageId,
+        o.Package?.Name ?? "Bilinmeyen Paket",
+        o.TotalAmount.Amount,
+        o.TotalAmount.Currency,
+        o.Status,
+        o.CreatedOn,
+        o.Payment?.Id,
+        o.Payment?.Method,
+        o.Payment?.Status
+    );
 }

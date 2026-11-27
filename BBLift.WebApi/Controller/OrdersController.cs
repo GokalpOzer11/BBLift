@@ -10,6 +10,26 @@ namespace BBLift.WebApi.Controllers;
 [ApiController]
 public class OrdersController(IOrderService service) : ControllerBase
 {
+    [Authorize(Roles = "SuperAdmin,Admin")]
+    [HttpGet]
+    public async Task<IActionResult> GetAllAsync()
+    {
+        var response = await service.GetAllAsync();
+        return response.IsSuccess
+            ? Ok(response.Data)
+            : BadRequest(response.ErrorMessage);
+    }
+
+    [Authorize(Roles = "SuperAdmin,Admin")]
+    [HttpGet("admin/{id:guid}")]
+    public async Task<IActionResult> GetAdminByIdAsync(Guid id)
+    {
+        var response = await service.GetAdminByIdAsync(id);
+        return response.IsSuccess
+            ? Ok(response.Data)
+            : BadRequest(response.ErrorMessage);
+    }
+    
     [HttpGet("{id:guid}")]
     public async Task<IActionResult> GetAsync(Guid id)
     {
